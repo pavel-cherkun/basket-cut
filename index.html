@@ -28,7 +28,8 @@ button{margin-top:4vmin;background:#FFD21F;color:#123A94;border:0;border-radius:
 (function(){
 var cv=document.getElementById('c'),cx=cv.getContext('2d'),card=document.getElementById('card'),go=document.getElementById('go'),st=document.getElementById('st');
 var F=['🍅','🍅','🍎','🍊','🫑','🥒','🍋','🍆','🥕','🍏'],it=[],hf=[],tr=[],pf=[],sc=0,run=false,tl=0,last=0,sp=0,W=0,H=0,dpr=1;
-function fit(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+function fit(){SP={};dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+var SP={};function spr(e,s){var k=e+'|'+Math.round(s),c=SP[k];if(c)return c;var z=Math.ceil(s*1.5*dpr);c=document.createElement('canvas');c.width=c.height=z;var q=c.getContext('2d');q.font=Math.round(s*dpr)+'px serif';q.textAlign='center';q.textBaseline='middle';q.fillText(e,z/2,z/2);SP[k]=c;return c}
 function spawn(){var s=Math.max(54,Math.min(W,H)*0.13);it.push({x:W*(0.15+Math.random()*0.7),y:H+s,vx:(Math.random()-0.5)*W*0.25,vy:-(H*(1.28+Math.random()*0.35)),s:s,e:F[Math.floor(Math.random()*F.length)],a:0,w:(Math.random()-0.5)*6})}
 function seg(ax,ay,bx,by,px,py){var dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)):0,qx=ax+t*dx,qy=ay+t*dy;return Math.hypot(px-qx,py-qy)}
 var pt=null;
@@ -36,14 +37,14 @@ function pos(e){var p=e.touches?e.touches[0]:e;return{x:p.clientX,y:p.clientY}}
 function mv(e){if(!run)return;var p=pos(e);if(pt){tr.push({x1:pt.x,y1:pt.y,x2:p.x,y2:p.y,t:1});for(var i=it.length-1;i>=0;i--){var o=it[i];if(seg(pt.x,pt.y,p.x,p.y,o.x,o.y)<o.s*0.55){sc++;hf.push({x:o.x,y:o.y,vx:o.vx-90,vy:o.vy,s:o.s,e:o.e,a:o.a,w:-3,side:0},{x:o.x,y:o.y,vx:o.vx+90,vy:o.vy,s:o.s,e:o.e,a:o.a,w:3,side:1});for(var k=0;k<7;k++)pf.push({x:o.x,y:o.y,vx:(Math.random()-0.5)*H*0.9,vy:(Math.random()-0.7)*H*0.9,t:1});it.splice(i,1)}}}pt=p;e.preventDefault()}
 cv.addEventListener('mousemove',mv);cv.addEventListener('touchmove',mv,{passive:false});cv.addEventListener('touchstart',function(e){pt=pos(e)});
 cv.addEventListener('mouseleave',function(){pt=null});cv.addEventListener('touchend',function(){pt=null});
-function half(o){cx.save();cx.translate(o.x,o.y);cx.rotate(o.a);cx.font=o.s+'px serif';cx.textAlign='center';cx.textBaseline='middle';cx.beginPath();if(o.side)cx.rect(0,-o.s,o.s,o.s*2);else cx.rect(-o.s,-o.s,o.s,o.s*2);cx.clip();cx.fillText(o.e,0,0);cx.restore()}
-function hud(){st.innerHTML='Нарезано: '+sc+'<small>Осталось: '+Math.ceil(Math.max(0,tl))+' с</small>'}
+function half(o){var c=spr(o.e,o.s),d=o.s*1.5,z=c.width;cx.save();cx.translate(o.x,o.y);cx.rotate(o.a);if(o.side)cx.drawImage(c,z/2,0,z/2,z,0,-d/2,d/2,d);else cx.drawImage(c,0,0,z/2,z,-d/2,-d/2,d/2,d);cx.restore()}
+var hs='';function hud(){var n='Нарезано: '+sc+'|'+Math.ceil(Math.max(0,tl));if(n===hs)return;hs=n;st.innerHTML='Нарезано: '+sc+'<small>Осталось: '+Math.ceil(Math.max(0,tl))+' с</small>'}
 function step(ts){if(!run)return;var dt=Math.min(0.04,(ts-last)/1000);last=ts;tl-=dt;sp-=dt;if(sp>0===false){spawn();if(Math.random()>0.55)spawn();sp=0.55}
  var g=H*1.6;it.forEach(function(o){o.vy+=g*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.w*dt});hf.forEach(function(o){o.vy+=g*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=o.w*dt});pf.forEach(function(p){p.vy+=g*0.4*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt*2.2});
  it=it.filter(function(o){return o.y<H*1.4});hf=hf.filter(function(o){return o.y<H*1.4});pf=pf.filter(function(p){return p.t>0});tr.forEach(function(t){t.t-=dt*4});tr=tr.filter(function(t){return t.t>0});
  cx.clearRect(0,0,W,H);
  pf.forEach(function(p){cx.fillStyle='rgba(255,210,31,'+p.t+')';cx.beginPath();cx.arc(p.x,p.y,5*p.t+1,0,6.3);cx.fill()});
- it.forEach(function(o){cx.save();cx.translate(o.x,o.y);cx.rotate(o.a);cx.font=o.s+'px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(o.e,0,0);cx.restore()});hf.forEach(half);
+ it.forEach(function(o){var c=spr(o.e,o.s),d=o.s*1.5;cx.save();cx.translate(o.x,o.y);cx.rotate(o.a);cx.drawImage(c,-d/2,-d/2,d,d);cx.restore()});hf.forEach(half);
  cx.lineCap='round';tr.forEach(function(t){cx.strokeStyle='rgba(255,210,31,'+t.t+')';cx.lineWidth=9*t.t;cx.beginPath();cx.moveTo(t.x1,t.y1);cx.lineTo(t.x2,t.y2);cx.stroke()});
  hud();
  if(tl>0){requestAnimationFrame(step)}else{run=false;card.classList.remove('hide');card.innerHTML='<h1>Нарезано: <em>'+sc+'</em></h1><p>Заказ можно оформлять. Лента PRO рядом.</p><button id="go">Ещё раз</button>';document.getElementById('go').onclick=start}}
